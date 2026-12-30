@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b18">
+<title>WORLD DUB RADIO MIXER</title>
+<style>
+:root{color-scheme:dark;--bg:#101b18;--panel:#1b2924;--line:#34483f;--mint:#b9e6c9;--lime:#d5ef8b;--muted:#a8b8ae}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#294238,var(--bg) 55%);color:#f2f5ef;font:15px system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:auto}header{padding:26px 4px 18px}h1{font-size:clamp(25px,7vw,38px);letter-spacing:.04em;margin:0;color:var(--mint)}.sub{color:var(--muted);margin-top:5px;font-size:13px}
+.panel{background:linear-gradient(145deg,#20332b,#17231f);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 30px #0003}
+h2{font-size:16px;margin:0 0 12px;color:var(--lime)}button,input,select{font:inherit}button{border:1px solid #536b5d;background:#2a4035;color:#f4f8f2;border-radius:12px;padding:11px 14px;min-height:44px}button.primary{background:var(--lime);color:#152018;border:0;font-weight:750}button:active{transform:scale(.98)}button:disabled{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row .fixed{flex:0 0 auto}
+input[type=search],input[type=text]{width:100%;background:#0e1714;border:1px solid var(--line);border-radius:10px;color:white;padding:12px;margin:4px 0 8px}
+.stationlist{display:grid;gap:7px;max-height:270px;overflow:auto}.station{display:flex;gap:10px;align-items:center;text-align:left;width:100%;background:#14211c}.station span{display:block;min-width:0}.station b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.station small{color:var(--muted)}
+.status{font-size:13px;color:var(--mint);min-height:20px;margin-top:8px}.now{font-size:18px;font-weight:700;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px;line-height:1.55}
+.control{margin:14px 0}.control label{display:flex;justify-content:space-between;color:#dce8df;font-size:14px;margin-bottom:7px}.control output{color:var(--lime);font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:var(--lime)}
+.preset{display:flex;gap:7px;flex-wrap:wrap}.preset button{flex:1;min-width:90px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:14px}
+audio{width:100%;margin-top:10px}
+</style>
+</head>
+<body><main>
+<header><h1>WORLD DUB<br>RADIO MIXER</h1><div class="sub">GLOBAL RADIO · DUB FX · LIVE MIX</div></header>
+
+<section class="panel">
+<h2>01 / RADIO SELECTOR</h2>
+<div class="row"><input id="search" type="search" placeholder="例：reggae / dub / techno" value="dub"><button class="fixed" id="find">局を探す</button></div>
+<div id="stations" class="stationlist"><div class="muted">「局を探す」を押してラジオ局を検索。</div></div>
+<div class="status" id="radioStatus">ラジオ未再生</div>
+<div class="now" id="stationName">STATION NOT SELECTED</div>
+<audio id="radio" controls playsinline preload="none"></audio>
+<div class="row" style="margin-top:9px"><button class="primary" id="play">▶ 再生</button><button id="stop">■ 停止</button></div>
+<p class="muted">局によっては配信側の制限や通信方式の違いで再生できない場合があります。再生できない場合は別の局を選んでください。</p>
+</section>
+
+<section class="panel">
+<h2>02 / DUB EFFECTS</h2>
+<div class="row"><button class="primary" id="audioOn">音声エンジンを開始</button><button id="bypass">FX BYPASS：ON</button></div>
+<div class="control"><label>Echo Mix <output id="echoV">25%</output></label><input id="echo" type="range" min="0" max="100" value="25"></div>
+<div class="control"><label>Feedback <output id="feedbackV">35%</output></label><input id="feedback" type="range" min="0" max="85" value="35"></div>
+<div class="control"><label>Delay Time <output id="delayV">380 ms</output></label><input id="delay" type="range" min="80" max="900" value="380"></div>
+<div class="control"><label>Reverb <output id="reverbV">20%</output></label><input id="reverb" type="range" min="0" max="100" value="20"></div>
+<div class="control"><label>Low-pass Filter <output id="filterV">12 kHz</output></label><input id="filter" type="range" min="300" max="16000" value="12000"></div>
+<div class="muted">※ ラジオ音声へのFX適用は、配信局がブラウザからの音声処理（CORS）を許可している場合に限られます。ラジオ自体の再生と、下のサイレンテストは別々に確認できます。</div>
+</section>
+
+<section class="panel">
+<h2>03 / DUB SIREN</h2>
+<div class="row"><button class="primary" id="siren">サイレン ON / OFF</button><button id="sirenTone">短く鳴らす</button></div>
+<div class="control"><label>Pitch <output id="pitchV">440 Hz</output></label><input id="pitch" type="range" min="120" max="1100" value="440"></div>
+<div class="control"><label>Rate <output id="rateV">2.0 Hz</output></label><input id="rate" type="range" min="1" max="8" step=".1" value="2"></div>
+<div class="control"><label>Siren Level <output id="levelV">35%</output></label><input id="level" type="range" min="0" max="100" value="35"></div>
+<div class="preset"><button data-preset="1">CLASSIC</button><button data-preset="2">FAST</button><button data-preset="3">DEEP</button></div>
+<div class="status" id="sirenStatus">サイレン停止中</div>
+</section>
+<footer>WORLD DUB RADIO MIXER · Browser audio prototype</footer>
+</main>
+<script>
+(() => {
+const $=id=>document.getElementById(id);
+const radio=$('radio'); let ctx=null, source=null, filter=null, dry=null, wet=null, delay=null, feedback=null, delayGain=null, reverb=null, reverbGain=null, master=null;
+let fxReady=false, bypass=true, sirenOn=false, osc=null, lfo=null, sirenGain=null, sirenFilter=null, sirenLfoGain=null;
+const setStatus=(id,msg)=>$(id).textContent=msg;
+function makeImpulse(c){const len=c.sampleRate*2.4,buf=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){let d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.7)}return buf}
+async function startAudio(){
+ if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)(); await ctx.resume();
+  master=ctx.createGain();master.gain.value=.9;master.connect(ctx.destination);
+  // FX graph is initialized only after an explicit user gesture.
+  filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=12000;
+  dry=ctx.createGain();wet=ctx.createGain();delay=ctx.createDelay(2);delay.delayTime.value=.38;
+  feedback=ctx.createGain();feedback.gain.value=.35;delayGain=ctx.createGain();delayGain.gain.value=.25;
+  reverb=ctx.createConvolver();reverb.buffer=makeImpulse(ctx);reverbGain=ctx.createGain();reverbGain.gain.value=.2;
+  filter.connect(dry);dry.connect(master);filter.connect(delay);delay.connect(feedback);feedback.connect(delay);delay.connect(delayGain);delayGain.connect(master);filter.connect(reverb);reverb.connect(reverbGain);reverbGain.connect(master);
+  fxReady=true;
+ }
+ if(ctx.state==='suspended') await ctx.resume();
+ $('audioOn').textContent='音声エンジン起動済み';setStatus('sirenStatus','音声エンジン準備OK');
+}
+function connectRadioForFx(){
+ if(!ctx||source)return;
+ try{radio.crossOrigin='anonymous';source=ctx.createMediaElementSource(radio);source.connect(filter);setStatus('radioStatus','FX経由で再生中（局のCORS設定に依存）');}
+ catch(e){setStatus('radioStatus','FX接続不可。通常再生を試してください');}
+}
+$('audioOn').addEventListener('click',async()=>{try{await startAudio();}catch(e){setStatus('sirenStatus','音声エンジンを開始できませんでした');}});
+$('find').addEventListener('click',async()=>{
+ const q=$('search').value.trim()||'reggae';$('stations').innerHTML='<div class="muted">検索中…</div>';
+ try{
+  const url='https://de1.api.radio-browser.info/json/stations/search?name='+encodeURIComponent(q)+'&limit=25&order=clickcount& reverse=true';
+  const res=await fetch(url.replace('& reverse','&reverse'));if(!res.ok)throw Error('search');
+  const data=await res.json();$('stations').innerHTML='';
+  if(!data.length){$('stations').textContent='局が見つかりません。別の言葉で検索してください。';return;}
+  data.forEach(s=>{if(!s.url_resolved)return;const b=document.createElement('button');b.className='station';const span=document.createElement('span');const name=document.createElement('b');name.textContent=s.name||'Unknown station';const small=document.createElement('small');small.textContent=[s.country,s.codec,s.bitrate?s.bitrate+' kbps':''].filter(Boolean).join(' · ');span.append(name,small);b.append(span);b.addEventListener('click',()=>selectStation(s));$('stations').append(b);});
+  if(!$('stations').children.length)$('stations').textContent='再生可能な局がありません。';
+ }catch(e){$('stations').textContent='局の検索に失敗しました。通信状態を確認して再試行してください。';}
+});
+function selectStation(s){radio.pause();radio.removeAttribute('src');radio.load();$('stationName').textContent=s.name||'Unknown station';radio.dataset.stream=s.url_resolved;setStatus('radioStatus','局を選択しました。「再生」を押してください');}
+$('play').addEventListener('click',async()=>{
+ const url=radio.dataset.stream;if(!url){setStatus('radioStatus','先にラジオ局を検索して選んでください');return;}
+ try{
+  // Direct playback is the safest first attempt on iOS Safari.
+  radio.src=url;radio.load();await radio.play();setStatus('radioStatus','ラジオ再生中（FXはCORS対応局のみ）');
+ }catch(e){setStatus('radioStatus','再生できません。この局は非対応の可能性があります');}
+});
+$('stop').addEventListener('click',()=>{radio.pause();setStatus('radioStatus','停止中');});
+radio.addEventListener('playing',()=>setStatus('radioStatus','ラジオ再生中'));
+radio.addEventListener('error',()=>setStatus('radioStatus','この局を再生できません。別の局を選んでください'));
+$('bypass').addEventListener('click',()=>{bypass=!bypass;$('bypass').textContent='FX BYPASS：'+(bypass?'ON':'OFF');if(dry)dry.gain.value=bypass?1:Math.max(.05,1-Number($('echo').value)/130);});
+const bind=(id,fmt,fn)=>$(id).addEventListener('input',e=>{const v=Number(e.target.value);$(id+'V').textContent=fmt(v);if(fn)fn(v)});
+bind('echo',v=>v+'%',v=>{if(delayGain)delayGain.gain.setTargetAtTime(v/100,ctx.currentTime,.03);if(dry&&!bypass)dry.gain.setTargetAtTime(1-v/130,ctx.currentTime,.03)});
+bind('feedback',v=>v+'%',v=>{if(feedback)feedback.gain.setTargetAtTime(v/100,ctx.currentTime,.03)});
+bind('delay',v=>v+' ms',v=>{if(delay)delay.delayTime.setTargetAtTime(v/1000,ctx.currentTime,.03)});
+bind('reverb',v=>v+'%',v=>{if(reverbGain)reverbGain.gain.setTargetAtTime(v/100,ctx.currentTime,.03)});
+bind('filter',v=>(v>=1000?(v/1000).toFixed(1)+' kHz':v+' Hz'),v=>{if(filter)filter.frequency.setTargetAtTime(v,ctx.currentTime,.03)});
+bind('pitch',v=>v+' Hz',v=>{if(osc)osc.frequency.setTargetAtTime(v,ctx.currentTime,.03)});
+bind('rate',v=>v.toFixed(1)+' Hz',v=>{if(lfo)lfo.frequency.setTargetAtTime(v,ctx.currentTime,.03)});
+bind('level',v=>v+'%',v=>{if(sirenGain)sirenGain.gain.setTargetAtTime(v/100*.45,ctx.currentTime,.03)});
+async function startSiren(){
+ await startAudio();if(sirenOn)return;
+ osc=ctx.createOscillator();osc.type='sawtooth';osc.frequency.value=Number($('pitch').value);
+ lfo=ctx.createOscillator();lfo.type='sine';lfo.frequency.value=Number($('rate').value);
+ sirenLfoGain=ctx.createGain();sirenLfoGain.gain.value=Number($('pitch').value)*.65;
+ sirenGain=ctx.createGain();sirenGain.gain.value=Number($('level').value)/100*.45;
+ sirenFilter=ctx.createBiquadFilter();sirenFilter.type='lowpass';sirenFilter.frequency.value=1800;
+ lfo.connect(sirenLfoGain);sirenLfoGain.connect(osc.frequency);osc.connect(sirenFilter);sirenFilter.connect(sirenGain);sirenGain.connect(master);
+ osc.start();lfo.start();sirenOn=true;$('siren').textContent='サイレン OFF';setStatus('sirenStatus','サイレン再生中');
+}
+function stopSiren(){if(!sirenOn)return;try{osc.stop();lfo.stop()}catch(e){}osc=null;lfo=null;sirenOn=false;$('siren').textContent='サイレン ON / OFF';setStatus('sirenStatus','サイレン停止中');}
+$('siren').addEventListener('click',()=>sirenOn?stopSiren():startSiren().catch(()=>setStatus('sirenStatus','音声エンジンを開始できませんでした')));
+$('sirenTone').addEventListener('click',async()=>{try{await startSiren();setTimeout(stopSiren,850)}catch(e){setStatus('sirenStatus','サイレンを再生できませんでした')}});
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{const p=b.dataset.preset;const vals=p==='1'?[440,2,35]:p==='2'?[660,5,40]:[260,1.3,30];['pitch','rate','level'].forEach((id,i)=>{$(id).value=vals[i];$(id).dispatchEvent(new Event('input'))})}));
+})();
+</script></body></html>
