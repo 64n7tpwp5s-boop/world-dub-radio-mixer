@@ -43,7 +43,7 @@ audio{width:100%;margin-top:10px}
 <div class="control"><label>Delay Time <output id="delayV">380 ms</output></label><input id="delay" type="range" min="80" max="900" value="380"></div>
 <div class="control"><label>Reverb <output id="reverbV">20%</output></label><input id="reverb" type="range" min="0" max="100" value="20"></div>
 <div class="control"><label>Low-pass Filter <output id="filterV">12 kHz</output></label><input id="filter" type="range" min="300" max="16000" value="12000"></div>
-<div class="muted">※ ラジオ音声へのFX適用は、配信局がブラウザからの音声処理（CORS）を許可している場合に限られます。ラジオ自体の再生と、下のサイレンテストは別々に確認できます。</div>
+<div class="muted">※ 再生ボタンからラジオ音声をWeb AudioのFX回路へ接続します。配信局がCORSを許可していない場合、音声が出ないことがあります。その場合は別の局を試してください。ラジオ自体の再生と、下のサイレンテストは別々に確認できます。</div>
 </section>
 
 <section class="panel">
@@ -78,11 +78,6 @@ async function startAudio(){
  if(ctx.state==='suspended') await ctx.resume();
  $('audioOn').textContent='音声エンジン起動済み';setStatus('sirenStatus','音声エンジン準備OK');
 }
-function connectRadioForFx(){
- if(!ctx||source)return;
- try{radio.crossOrigin='anonymous';source=ctx.createMediaElementSource(radio);source.connect(filter);setStatus('radioStatus','FX経由で再生中（局のCORS設定に依存）');}
- catch(e){setStatus('radioStatus','FX接続不可。通常再生を試してください');}
-}
 $('audioOn').addEventListener('click',async()=>{try{await startAudio();}catch(e){setStatus('sirenStatus','音声エンジンを開始できませんでした');}});
 $('find').addEventListener('click',async()=>{
  const q=$('search').value.trim()||'reggae';$('stations').innerHTML='<div class="muted">検索中…</div>';
@@ -99,9 +94,19 @@ function selectStation(s){radio.pause();radio.removeAttribute('src');radio.load(
 $('play').addEventListener('click',async()=>{
  const url=radio.dataset.stream;if(!url){setStatus('radioStatus','先にラジオ局を検索して選んでください');return;}
  try{
-  // Direct playback is the safest first attempt on iOS Safari.
-  radio.src=url;radio.load();await radio.play();setStatus('radioStatus','ラジオ再生中（FXはCORS対応局のみ）');
- }catch(e){setStatus('radioStatus','再生できません。この局は非対応の可能性があります');}
+  // Connect the media element to the Web Audio FX graph before loading the stream.
+  await startAudio();
+  if(!source){
+   radio.crossOrigin='anonymous';
+   source=ctx.createMediaElementSource(radio);
+   source.connect(filter);
+  }
+  radio.src=url;
+  radio.load();
+  await ctx.resume();
+  await radio.play();
+  setStatus('radioStatus','FX経由で再生中。音が出ない局はCORS非対応の可能性があります');
+ }catch(e){setStatus('radioStatus','再生/FX接続に失敗。別のラジオ局を試してください');}
 });
 $('stop').addEventListener('click',()=>{radio.pause();setStatus('radioStatus','停止中');});
 radio.addEventListener('playing',()=>setStatus('radioStatus','ラジオ再生中'));
